@@ -1,0 +1,246 @@
+<div class="hv-10 stack">
+        <div class="flex bg-black-07 pos-abs t-0 wf">
+            <i class="mdi mdi-network cl-white fsz-40 mgr bdr bd-white pd-4"></i>
+
+            <div class="flex pd-2 op-5">
+                @foreach (var ldevice in ViewModel.SelectedServiceViewModel?.Devices ?? [])
+                {
+                    var mdevice = ldevice;
+                    <button class="bg-transparent" onclick="@((MouseEventArgs e) => ViewModel.SelectedServiceViewModel?.SelectedDevice = mdevice)">
+                        <i class="mdi mdi-devices cl-white fsz-40 block pd-2 icons wx-06 hx-06 flex mgc-a" title="@mdevice.Model.Title"></i>
+                    </button>
+                }
+            </div>
+        </div>
+        @{
+            var device = ViewModel.SelectedServiceViewModel?.SelectedDevice;
+            ChickenMonitorSpectogramModel? spectogram = null;
+            ChickenMonitorReportModel? report = null;
+            if (device != null)
+            {
+                spectograms.TryGetValue(device.Model.UniqueId, out spectogram);
+                reports.TryGetValue(device.Model.UniqueId, out report);
+            }
+        }
+        @if (device != null)
+        {
+            <div class="main-container wf hf scroll">
+                <div class="pd-5 mgt-30 mawx-9 mgx-a">
+                    <div class="flex flex-spacebetween flex-center flow">
+                        <h1>Chicken Monitor: @device.Model.Name (@device.Model.UniqueId, @device.Model.LoadCellId)</h1>
+                    </div>
+
+                    <div class="pdt-5 row responsive col-5 mgb-5">
+                        <div class="bg-white miwx-25 hp-4 mgb-5 mgl-2 mgr-2 corner-3 clip board">
+                            <div class="pd bg-error-02 flex">
+                                <i class="@MaterialDesignIconNames.Camera cl-error fsz-40"></i>
+                                <b class="mgy-a">Live Feed</b>
+                            </div>
+                            @{
+                                var inlineImage = images.GetValueOrDefault(device.Model.UniqueId);
+                            }                            
+                            <img class="wp-100" src="data:image/jpeg;base64, @inlineImage" style="max-height: 100%; max-width: 100%; object-fit: contain;" />
+                            @*<ImageStream DeviceId="@device.Model.UniqueId" Style="max-height: 100%; max-width: 100%; object-fit: contain;" />*@
+                        </div>
+
+                        <div class="bg-white miwx-25 hp-4 mgb-5 mgl-2 mgr-2 corner-3 clip board">
+                            <div class="pd bg-error-02 flex">
+                                <i class="@MaterialDesignIconNames.VolumeHigh cl-error fsz-40"></i>
+                                <b class="mgy-a">Spectogram</b>
+                            </div>
+                            @if (spectogram != null)
+                            {
+                                <img class="wf" src="data:image/png;base64, @spectogram.Base64Data" />
+                            }
+                            <audio></audio>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="grid colm-25 gap-2">
+                            <div class="hx-25 bg-white corner-2 clip bdb bdw-3 bd-chart1 stack board">
+                                <div class="pd bg-chart1-02">
+                                    <i class="mdi mdi-brightness-auto cl-chart1 fsz-40"></i>
+                                </div>
+                                <div class="pdl-5 pdr-5">
+                                    <h3 class="mgb-10 mgt-5">Brightness</h3>
+                                    <p class="fsz-30 mgb-12">@report?.Brightness.ToString("0.##")</p>
+                                </div>
+                                <div class="flex flex-spacebetween flex-center mgt-a pdx">
+                                    <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                    <p class="cl-chart1">!Health</p>
+                                </div>
+                            </div>
+
+                            <div class="hx-25 bg-white corner-2 bdb bdw-3 bd-chart2 stack board">
+                                <div class="pd bg-chart2-02">
+                                    <i class="mdi mdi-weight cl-chart2 fsz-40"></i>
+                                </div>
+                                <div class="pdl-5 pdr-5">
+                                    <h3 class="mgb-10 mgt-5">Average Weight</h3>
+                                    <p class="fsz-30 mgb-12">@(GetWeight(device.Model.LoadCellId)?.ToString("0.##")) kg</p>
+                                </div>
+                                <div class="flex flex-spacebetween flex-center mgt-a pdx">
+                                    <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                    <p class="cl-chart2">!Health</p>
+                                </div>
+                            </div>
+
+                            <div class="hx-25 bg-white corner-2 clip bdb bdw-3 bd-chart3 stack board">
+                                <div class="pd bg-chart3-02">
+                                    <i class="mdi mdi-motion cl-chart3 fsz-40"></i>
+                                </div>
+                                <div class="pdl-5 pdr-5">
+                                    <h3 class="mgb-10 mgt-5">Motion</h3>
+                                    <p class="fsz-30 mgb-12">@report?.Motion.ToString("0.##")</p>
+                                </div>
+                                <div class="flex flex-spacebetween flex-center mgt-a pdx">
+                                    <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                    <p class="cl-chart3">!Health</p>
+                                </div>
+                            </div>
+
+                            @if (spectogram?.Scores != null)
+                            {
+                                int ix = 4;
+                                foreach (var kv in spectogram.Scores)
+                                {
+                                    <div class="hx-25 bg-white corner-2 clip bdb bdw-3 bd-chart@(ix) stack board">
+                                        <div class="pd bg-chart@(ix)-02">
+                                            <i class="mdi mdi-motion cl-chart@(ix) fsz-40"></i>
+                                        </div>
+                                        <div class="pdl-5 pdr-5">
+                                            <h3 class="mgb-10 mgt-5">@kv.Key Prediction</h3>
+                                            <p class="fsz-30 mgb-12">@kv.Value.ToString("0.##")</p>
+                                        </div>
+                                        <div class="flex flex-spacebetween flex-center mgt-a pdx">
+                                            <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                            <p class="cl-chart@(ix)">!Health</p>
+                                        </div>
+                                    </div>
+                                    ix++;
+                                }
+                            }
+
+                            @*<div class="hx-25 bg-white corner-2 bdb bdw-3 bd-primary board">
+                                    <div class="pd bg-primary-02">
+                                        <i class="mdi mdi-water cl-primary fsz-40"></i>
+                                    </div>
+                                    <div class="pdl-5 pdr-5">
+                                        <h3 class="mgb-10 mgt-5">Calories (Burned)</h3>
+                                        <p class="fsz-30 inline">1200 cal
+                                        <p class="inline">/ 1600 cal</p>
+                                        </p>
+                                        <div class="pos-rel mgt-5 mgb-5">
+                                            <div class="pos-abs t-0 r-0">
+                                                <p class="mgt--6">75%</p>
+                                            </div>
+                                            <div class="wf hx-01 corner-5 bd bd-primary-02">
+                                                <div class="wx-25 hx-01 bg-primary-02 corner-5"></div>
+                                            </div>
+                                        </div>
+                                        <div class="flex flex-spacebetween flex-center">
+                                            <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                            <p class="cl-primary">!Health</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="hx-25 bg-white corner-2 bdb bdw-3 bd-success board">
+                                    <div class="pd bg-success-02">
+                                        <i class="mdi mdi-bed cl-success fsz-40"></i>
+                                    </div>
+                                    <div class="pdl-5 pdr-5">
+                                        <h3 class="mgb-10 mgt-5">Sleep</h3>
+                                        <p class="fsz-30 inline">9:15:00</p>
+                                        <div class="pos-rel mgt-5 mgb-5">
+                                            <div class="pos-abs t-0 r-0">
+                                                <p class="mgt--6">75%</p>
+                                            </div>
+                                            <div class="wf hx-01 corner-5 bd bd-success-02">
+                                                <div class="wx-25 hx-01 bg-success-02 corner-5"></div>
+                                            </div>
+                                        </div>
+                                        <div class="flex flex-spacebetween flex-center">
+                                            <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                            <p class="cl-success">!Health</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="hx-25 bg-white corner-2 bdb bdw-3 bd-warning board">
+                                    <div class="pd bg-warning-02">
+                                        <i class="mdi mdi-walk cl-warning fsz-40"></i>
+                                    </div>
+                                    <div class="pdl-5 pdr-5">
+                                        <h3 class="mgb-10 mgt-5">Steps</h3>
+                                        <p class="fsz-30 inline">6000</p>
+                                        <div class="pos-rel mgt-5 mgb-5">
+                                            <div class="pos-abs t-0 r-0">
+                                                <p class="mgt--6">Complete</p>
+                                            </div>
+                                            <div class="wf hx-01 corner-5 bd bd-warning-02">
+                                                <div class="wf hx-01 bg-warning-02 corner-5"></div>
+                                            </div>
+                                        </div>
+                                        <div class="flex flex-spacebetween flex-center">
+                                            <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                            <p class="cl-warning">!Health</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="hx-25 bg-white corner-2 bdb bdw-3 bd-message board">
+                                    <div class="pd bg-message-02">
+                                        <i class="mdi mdi-tools cl-message fsz-40"></i>
+                                    </div>
+                                    <div class="pdl-5 pdr-5">
+                                        <h3 class="mgb-10 mgt-5">BMI</h3>
+                                        <p class="fsz-30 mgb-12">20 (120 Ibs)</p>
+                                        <div class="flex flex-spacebetween flex-center">
+                                            <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                            <p class="cl-message">!Health</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="hx-25 bg-white corner-2 bdb bdw-3 bd-info board">
+                                    <div class="pd bg-info-02">
+                                        <i class="mdi mdi-scale cl-info fsz-40"></i>
+                                    </div>
+                                    <div class="pdl-5 pdr-5">
+                                        <h3 class="mgb-10 mgt-5">Temperature</h3>
+                                        <p class="fsz-30 mgb-12">97.7 F</p>
+                                        <div class="flex flex-spacebetween flex-center">
+                                            <i class="mdi mdi-calendar fsz-20 cl-black op-3"></i>
+                                            <p class="cl-info">!Health</p>
+                                        </div>
+                                    </div>
+                                </div>*@
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        @*foreach (var device in ViewModel.Selected?.Service?.Devices ?? [])
+        {
+                <ImageStream DeviceId="@device.UniqueId" Style="max-height: 100%; max-width: 100%; object-fit: contain;" />
+            @if (reportData.TryGetValue(device.UniqueId, out var data))
+            {
+                    <div class="stack pd-10 bg-card">
+                        <p class="fw-bold">Device: @data.Serialize().Json</p>
+                    </div>
+            }
+            @if (spectogram.TryGetValue(device.UniqueId, out var spec))
+            {
+                    <img class="wp-100" src="data:image/png;base64, @spec.Base64Data" style="@Style" />
+                    <div class="stack pd-10 bg-card">
+                        @foreach (var kv in spec.Scores!)
+                        {
+                            <p class="fw-bold">@kv.Key: @kv.Value</p>
+                        }
+                    </div>
+            }
+        }*@
+    </div>
